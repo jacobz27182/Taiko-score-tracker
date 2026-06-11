@@ -361,6 +361,7 @@ void TaikoDatabase::help(){
     cout << "quit: saves and quits" << endl;
     cout << "search [SPECIFIERS] [TERM]: searches for songs with a given term " << endl;
     cout << "\t If no arguments are given, the entire song list will be printed" << endl;
+    cout << "\t Search ^ to research the last searched term" << endl;
     cout << "\t Specifiers: Filter from stars or level. Allowed comparison operators are >,<,==,<=,>=,!" << endl;
     cout << "\t Example usage: search stars>4 level!<=C rose" << endl;
     cout << "\t Example usage with escape character: search \\stars!!" << endl;
