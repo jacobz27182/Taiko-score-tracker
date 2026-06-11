@@ -1,5 +1,6 @@
 #include <iostream>
 #include <algorithm>
+#include <random>
 #include "constants.h"
 #include "taiko.h"
 #include "helpers.h"
@@ -15,6 +16,9 @@ void console_loop(TaikoDatabase& don_chan){
         string function;
         ss >> function;
 
+        string arguments;
+        getline(ss, arguments);
+
         if (function == "help"){
             don_chan.help();
 
@@ -24,7 +28,8 @@ void console_loop(TaikoDatabase& don_chan){
             return;
 
         } else if (function == "search"){
-            search_interface(don_chan,ss);
+            // search_interface(don_chan,ss);
+            search_interface(don_chan,arguments);
 
         } else if (function == "save") {
             don_chan.save();
@@ -52,11 +57,28 @@ void console_loop(TaikoDatabase& don_chan){
     }
 }
 
-void search_interface(TaikoDatabase& don_chan, stringstream& search_term){
+
+void search_interface(TaikoDatabase& don_chan, string& arguments){
+    clean_up_whitespace(arguments);
+    static string last_search_term = "";
+
+    if (arguments == "^"){ //check to see if the string is the special command
+        arguments = last_search_term;
+        
+    } else if (arguments == "\\^"){ //check for escape character
+        arguments = "^";
+        last_search_term = arguments;
+
+    } else {
+        last_search_term = arguments;
+    }
+
+    stringstream search_term(arguments);
 	vector<string> results_index = don_chan.search(search_term);
 
     //post search interface
-    cout << "R: search again" << endl;
+    cout << "A: search again" << endl;
+    cout << "R: select random from results" << endl;
     cout << "B: back to main menu" << endl;
     cout << "N: add new entry" << endl;
     cout << YOU;
@@ -64,13 +86,18 @@ void search_interface(TaikoDatabase& don_chan, stringstream& search_term){
     while (1){
         string command;
         getline(cin, command);
+        if (command.empty()){
+            cout << YOU;
+            continue;
+        }
 
-        if (toupper(command[0]) == 'R'){
+        if (toupper(command[0]) == 'A'){
             string new_term;
             cout << "please enter new search term: ";
             getline(cin,new_term);
-            stringstream ss(new_term);
-            search_interface(don_chan,ss);
+            // stringstream ss(new_term);
+            // search_interface(don_chan,ss);
+            search_interface(don_chan,new_term);
             break;
 
         } else if (toupper(command[0]) == 'B'){
@@ -79,6 +106,18 @@ void search_interface(TaikoDatabase& don_chan, stringstream& search_term){
         } else if (toupper(command[0]) == 'N'){
 
             new_song_menu(don_chan);
+            break;
+
+        } else if (toupper(command[0]) == 'R'){
+            if (results_index.empty()){
+                cout << "No songs to randomise from" << endl << YOU;
+                continue;
+            }
+            static random_device rd;
+            static mt19937 gen(rd());  
+            uniform_int_distribution<int> distr(0, results_index.size()-1);
+            int random_num = distr(gen);
+            song_menu(don_chan, results_index[random_num]);
             break;
 
         } else {
@@ -95,9 +134,11 @@ void search_interface(TaikoDatabase& don_chan, stringstream& search_term){
             } catch (invalid_argument& e){
                 cout << "Invalid command" << endl;
                 cout << YOU;
+                continue;
             }
         }
     }
+    return;
 }
 
 void song_menu(TaikoDatabase &don_chan, string title){ //keep the old title in case we delete the object

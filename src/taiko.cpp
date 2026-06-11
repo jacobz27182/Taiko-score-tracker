@@ -31,8 +31,8 @@ TaikoDatabase::TaikoDatabase(string file_name) : filename(file_name){
     }
 
     string line;
-    int i=1;
-    while(getline(data_file,line)){
+    
+    for(int i=1;getline(data_file,line);i++){
         stringstream ss(line);
         string title;
         string stars_s;
@@ -45,7 +45,6 @@ TaikoDatabase::TaikoDatabase(string file_name) : filename(file_name){
         level = toupper(level);
         if ( (level<min_allowed_level) || (level>max_allowed_level) ){
             cout << "Warning: Ignored reading line " << i << "as it was invalid" << endl;
-            i++;
             continue;
         }
 
@@ -58,12 +57,14 @@ TaikoDatabase::TaikoDatabase(string file_name) : filename(file_name){
             stars = stoi(stars_s);
         }  catch (invalid_argument& e) {
             cout << "Warning: Ignored reading line " << i << "as it was invalid" << endl;
-            i++;
             continue;
         }
         if (stars<1||stars>10){
             cout << "Warning: Ignored reading line " << i << "as it was invalid" << endl;
-            i++;
+            continue;
+        }
+        if (catalogue.find(title) != catalogue.end()){
+            cout << "Warning: Found (and removed) duplicate entry " << title <<". Info on this song may be innacurate" << endl;
             continue;
         }
 
@@ -72,8 +73,6 @@ TaikoDatabase::TaikoDatabase(string file_name) : filename(file_name){
         auto result = database.insert(song);
         catalogue[title] = result.first;
         tally[stars-1][level-'A']++;
-        i++;
-
     }
 
     data_file.close();
@@ -91,8 +90,7 @@ vector<string> TaikoDatabase::search(stringstream& term){
     ==
     !=
     */
-
-    // vector<string> results;
+    
     array<bool,10> star_mask;
     array<bool,6> level_mask;
 
@@ -214,10 +212,6 @@ vector<string> TaikoDatabase::search(stringstream& term){
     string target;
     if (!no_term){
         target = specifier + rest_of_term;
-    }
-
-    if (!target.empty()){
-        clean_up_whitespace(target);
     }
 
     //gather results
@@ -377,7 +371,7 @@ void TaikoDatabase::help(){
     cout << "undo [QUANTITY]: undoes a set amount of changes" << endl;
     cout << "\t If no quanity is given, one change will be undone" << endl;
     cout << "redo [QUANTITY]: redoes a set amount of changes" << endl;
-    cout << "\t If no quanity is given, one change will be undone" << endl;
+    cout << "\t If no quanity is given, one change will be redone" << endl;
 }
 
 void TaikoDatabase::display_stats(){
@@ -462,12 +456,9 @@ int TaikoDatabase::undo(int amount){
             break;
         }
 
-        // ARE_WE_HERE_YET;
         Change change = changelog.at(time_in_changelog--);
-        // ARE_WE_HERE_YET;
 
         if (change.before.title.empty()){ //this is an addition, invert it with a deletion
-            cout << track_changes << endl;
             delete_song(change.after.title);
         } else if (change.after.title.empty()){ //this is a deletion, invert it with a addition
             add_new_song(change.before);
@@ -483,7 +474,6 @@ int TaikoDatabase::undo(int amount){
 int TaikoDatabase::redo(int amount){
     int i;
     track_changes = false;
-    cout << track_changes << endl;
 
     for (i=0; i<amount; i++){
         if (time_in_changelog+1==(long int)changelog.size()){ //nothing left to redo

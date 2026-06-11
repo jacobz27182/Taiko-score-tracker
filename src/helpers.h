@@ -17,15 +17,15 @@ bool apply_search_mask(std::array<bool,N>& mask, std::string op, unsigned int nu
     std::string sub_operator = op.substr(flip_count); 
     for (unsigned int i=0; i<N; i++){
         if (sub_operator == ">"){
-            mask[i] = (mask[i] && flip^(i > num));
+            mask[i] = (mask[i] && (flip^(i > num)));
         } else if (sub_operator == ">="){
-            mask[i] = (mask[i] && flip^(i >= num));
+            mask[i] = (mask[i] && (flip^(i >= num)));
         } else if (sub_operator == "<"){
-            mask[i] = (mask[i] && flip^(i < num));
+            mask[i] = (mask[i] && (flip^(i < num)));
         } else if (sub_operator == "<="){
-            mask[i] = (mask[i] && flip^(i <= num));
+            mask[i] = (mask[i] && (flip^(i <= num)));
         } else if ((sub_operator == "==") || (sub_operator == "=")){
-            mask[i] = (mask[i] && flip^(i == num));
+            mask[i] = (mask[i] && (flip^(i == num)));
         } else {
             return false; //invalid operator!
         }
