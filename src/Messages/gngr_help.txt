@@ -1,0 +1,5 @@
+GNGR Explained
+GNGR stands for "Good to not-good ratio"
+The formula for GNGR on a certain score is simply : goods/(oks+2*bads)
+In other words, it's simply a metric of accuracy where a bad is considered to be 2 oks.
+Shin uchi-scoring is based on this metric, however this metric removes the influence of big notes or drum rolls

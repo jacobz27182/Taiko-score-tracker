@@ -1,0 +1,9 @@
+Levels Explained
+Levels are categorised into categories A to F
+Level thresholds are defined as follows:
+	A: Not attempted/not cleared
+	B: Cleared
+	C: GNGR >= 3
+	D: GNGR >= 5	(arcade pink score equivalent)
+	E: GNGR >= 10, bads <= 3, full soul gauge	(8th dan standard)
+	F: GNGR >= 22, bads <= 2, full soul gauge	(9th dan standard)

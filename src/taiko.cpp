@@ -14,7 +14,14 @@
 
 /*
 TODO:
-- ADD A REPLACE FUNCTION
+- JUNK.
+Points of work:
+- Database Constructor * need stats to be done
+- Save and backup [DONE]
+- Search feature
+    - Junk songs should be invisible unless searched for
+    - Should be an option to add a song as a junk (song menu, add song, all need editing) [DONE]
+- Statistics should not track or display junk
 */
 
 TaikoDatabase::TaikoDatabase(string file_name) : filename(file_name){
@@ -38,9 +45,16 @@ TaikoDatabase::TaikoDatabase(string file_name) : filename(file_name){
         string stars_s;
         int stars;
         char level;
+        char junk_c = 0;
+        bool junk = false;
         getline(ss,title,'\t');
         getline(ss,stars_s,'\t');
         ss.get(level);
+        ss.get(junk_c); //this is a bandaid fix but its good for now.
+
+        if (junk_c == '@'){
+            junk = true;
+        }
 
         level = toupper(level);
         if ( (level<min_allowed_level) || (level>max_allowed_level) ){
@@ -68,10 +82,12 @@ TaikoDatabase::TaikoDatabase(string file_name) : filename(file_name){
             continue;
         }
 
-        Song song = {title,stars,level};
+        Song song = {title,stars,level,junk};
 
         auto result = database.insert(song);
         catalogue[title] = result.first;
+
+
         tally[stars-1][level-'A']++;
     }
 
@@ -257,7 +273,14 @@ void TaikoDatabase::save(){
     ofstream output_file;
     output_file.open(filename,ios::out);
     for (const Song& song : database){
-        output_file << song.title << "\t" << song.stars << "\t" << song.level << endl;
+        string levelthingy;
+        if (song.junk){
+            levelthingy = {song.level,'@'};
+        } else {
+            levelthingy = {song.level};
+        };
+
+        output_file << song.title << "\t" << song.stars << "\t" << levelthingy << "\t" << endl;
     } 
     output_file.close();
 
@@ -267,7 +290,14 @@ void TaikoDatabase::save(const string& file_name){
     ofstream output_file;
     output_file.open(file_name,ios::out);
     for (const Song& song : database){
-        output_file << song.title << "\t" << song.stars << "\t" << song.level << endl;
+        string levelthingy;
+        if (song.junk){
+            levelthingy = {song.level,'@'};
+        } else {
+            levelthingy = {song.level};
+        };
+
+        output_file << song.title << "\t" << song.stars << "\t" << levelthingy << "\t" << endl;
     } 
     output_file.close();
 
@@ -355,24 +385,36 @@ void TaikoDatabase::replace_song(const string& old_song, const Song& new_song){
     }
 }
 
-void TaikoDatabase::help(){
-	cout << HLINE << endl;
-    cout << "Help Menu" << endl;
-    cout << "quit: saves and quits" << endl;
-    cout << "search [SPECIFIERS] [TERM]: searches for songs with a given term " << endl;
-    cout << "\t If no arguments are given, the entire song list will be printed" << endl;
-    cout << "\t Search ^ to research the last searched term" << endl;
-    cout << "\t Specifiers: Filter from stars or level. Allowed comparison operators are >,<,==,<=,>=,!" << endl;
-    cout << "\t Example usage: search stars>4 level!<=C rose" << endl;
-    cout << "\t Example usage with escape character: search \\stars!!" << endl;
-    cout << "save: saves the current database" << endl;
-    cout << "backup: backs up the current database (including unsaved changes)" << endl;
-    cout << "add: adds new song to database" << endl;
-    cout << "stats: displays your current progress" << endl;
-    cout << "undo [QUANTITY]: undoes a set amount of changes" << endl;
-    cout << "\t If no quanity is given, one change will be undone" << endl;
-    cout << "redo [QUANTITY]: redoes a set amount of changes" << endl;
-    cout << "\t If no quanity is given, one change will be redone" << endl;
+void TaikoDatabase::help(stringstream& term){
+    string type_of_help;
+
+    term >> type_of_help;
+
+    string message_filename;
+    if (type_of_help == "levels"){
+        message_filename = "src/Messages/levels_help.txt";
+
+    } else if (type_of_help == "gngr") {
+        message_filename = "src/Messages/gngr_help.txt";
+
+    } else {
+        message_filename = "src/Messages/G_help.txt";
+    }
+    ifstream message(message_filename);
+    string line;
+
+    cout << HLINE << endl;
+    while (getline(message, line)){
+        cout << line << endl;
+    }
+
+    message.close();
+
+}
+
+void TaikoDatabase::show_levels(){
+    cout << HLINE << endl << "LEVELS: " << endl;
+    cout << "Levels are defined with 3 thresholds: GNGR, ";
 }
 
 void TaikoDatabase::display_stats(){

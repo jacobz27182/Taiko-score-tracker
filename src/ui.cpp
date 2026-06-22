@@ -7,6 +7,7 @@
 #include "ui.h"
 
 void console_loop(TaikoDatabase& don_chan){
+
 	while(1){        
         cout << HLINE << endl << "           How can I help today?" << endl << YOU; 
         string command;
@@ -16,11 +17,8 @@ void console_loop(TaikoDatabase& don_chan){
         string function;
         ss >> function;
 
-        string arguments;
-        getline(ss, arguments);
-
         if (function == "help"){
-            don_chan.help();
+            don_chan.help(ss);
 
         } else if (function == "quit"){
             cout << "Saving and Quitting..." << endl;
@@ -29,6 +27,8 @@ void console_loop(TaikoDatabase& don_chan){
 
         } else if (function == "search"){
             // search_interface(don_chan,ss);
+            string arguments;
+            getline(ss, arguments);
             search_interface(don_chan,arguments);
 
         } else if (function == "save") {
@@ -57,22 +57,56 @@ void console_loop(TaikoDatabase& don_chan){
     }
 }
 
+void process_argument(string& arguments, vector<string>& search_history){
+    bool update = false;
+    if (arguments.empty()){
+        //I choose to not include empty arguments in my search history
+    } else if (arguments.at(0) == '^'){ //check to see if the string is the special command
+        size_t iters = 1;
+        bool special_message = true;
+
+        for(size_t index = 1; index < arguments.size(); index++){
+            if (arguments.at(index) == '*'){
+                if (!update){
+                    update = true;
+                } else {
+                    special_message = false; //broken syntax
+                    break;
+                }
+
+            } else if (arguments.at(index) != '^'){
+                special_message = false; //broken syntax
+                break;
+
+            } else {
+                iters++;
+            }
+        }
+
+        if (special_message){
+            int idx = (int)search_history.size()-(int)iters;
+            idx = idx < 0 ? 0 : idx;
+            arguments = search_history.empty()? "" : search_history.at(idx);
+        } else {
+            update = true;
+        }
+
+    } else {
+        update = true;   
+    }
+
+    if (update){
+        search_history.push_back(arguments);
+    }
+}
 
 void search_interface(TaikoDatabase& don_chan, string& arguments){
     clean_up_whitespace(arguments);
-    static string last_search_term = "";
 
-    if (arguments == "^"){ //check to see if the string is the special command
-        arguments = last_search_term;
-        
-    } else if (arguments == "\\^"){ //check for escape character
-        arguments = "^";
-        last_search_term = arguments;
+    static vector<string> search_history;
 
-    } else {
-        last_search_term = arguments;
-    }
-
+    process_argument(arguments, search_history);
+    
     stringstream search_term(arguments);
 	vector<string> results_index = don_chan.search(search_term);
 
@@ -149,18 +183,23 @@ void song_menu(TaikoDatabase &don_chan, string title){ //keep the old title in c
         return;
     }
     cout << HLINE << endl;
-    cout << song.title << " (" << song.stars << "☆" << ")" << endl;
+    cout << song.title << " (" << song.stars << "☆" << ")";
+    if (song.junk){
+        cout << " (JUNKYARD)";
+    }
+    cout << endl;
+
     cout << "Current level: " << song.level << endl;
     
     char decision;
     bool modification_repeat = false;
 
     while (1){
-        ask_char("Would you like to modify level (L), stars (S), title (T), delete (D), or go back (B)?", decision, modification_repeat);
+        ask_char("Would you like to modify level (L), stars (S), title (T), delete (D), or go back (B) or move to/from junk (J)?", decision, modification_repeat);
         decision = toupper(decision);
         if (decision == 'L'){
 
-            char old_level = toupper(song.level);
+            char old_level = toupper(song.level); //shouldnt need to do toupper but just in case
             char new_lv;
 
             bool repeat_char = false;
@@ -173,11 +212,10 @@ void song_menu(TaikoDatabase &don_chan, string title){ //keep the old title in c
                 cout << "Enter a valid level (" << don_chan.min_allowed_level << "-" <<
                 don_chan.max_allowed_level << ")" << endl << YOU;
             }
-            Song new_song = {song.title, song.stars, new_lv};
-            // don_chan.delete_song(title);
-            // don_chan.add_new_song(new_song);
-            don_chan.replace_song(title,new_song);
 
+            Song new_song = {song.title, song.stars, new_lv, song.junk};
+            don_chan.replace_song(title,new_song);
+            
             if (old_level < new_lv) {
                 cout << "promoted " << title << " (" << song.stars << "☆)" << " from level " << old_level << " to level " << new_lv << endl;
                 cout << "congratulations!" << endl;
@@ -204,15 +242,15 @@ void song_menu(TaikoDatabase &don_chan, string title){ //keep the old title in c
                 cout << "Enter a star count from 1 to 10" << endl << YOU;
             }
             
-            Song new_song = {song.title, new_stars, song.level};
-            // don_chan.delete_song(title);
-            // don_chan.add_new_song(new_song);
+            Song new_song = {song.title, new_stars, song.level, song.junk};
             don_chan.replace_song(title,new_song);
 
             cout << "updated " << title << " from " << old_stars << "☆ to " << new_stars << "☆" << endl;
             
             break;
+
         } else if (decision == 'T'){
+
             while (1){
                 cout << "Enter new song title" << endl << YOU;
                 string new_title;
@@ -239,9 +277,7 @@ void song_menu(TaikoDatabase &don_chan, string title){ //keep the old title in c
                 ask_yn(message,yes);
                 
                 if (yes){
-                    Song new_song = {new_title, song.stars, song.level};
-                    // don_chan.delete_song(title);
-                    // don_chan.add_new_song(new_song);
+                    Song new_song = {new_title, song.stars, song.level, song.junk};
                     don_chan.replace_song(title,new_song);
                     break;
 
@@ -258,7 +294,9 @@ void song_menu(TaikoDatabase &don_chan, string title){ //keep the old title in c
                 }
             }
             break;
+
         } else if (decision == 'D'){
+            
             string message = "Are you sure you want to delete: " + title + "? (Y/n)";
             bool decision;
             ask_yn(message,decision);
@@ -268,8 +306,23 @@ void song_menu(TaikoDatabase &don_chan, string title){ //keep the old title in c
                 cout << "Deleted!" << endl;
             } 
             break;
+
         } else if (decision == 'B'){
+            
             break;
+
+        } else if (decision == 'J'){
+            
+            Song new_song = {song.title, song.stars, song.level, !song.junk};
+            don_chan.replace_song(title, new_song);
+
+            if (new_song.junk){
+                cout << "Threw " << title << " into the junk pile" << endl;
+            } else {
+                cout << "Restored " << title << " from the junk pile" << endl;
+            }
+            break;
+
         } else {
             cout << "Invalid command" << endl << YOU;
         }
@@ -325,15 +378,18 @@ void new_song_menu(TaikoDatabase& don_chan){
         don_chan.max_allowed_level << ")" << endl << YOU;
     }
 
+    bool junk_status;
+    ask_yn("Do you want to place this song in the junk pile? (Y/n)",junk_status);
 
-    string level_s = {level};
+    string level_s = {level}; //this is kinda ass but i have to do it like this
     string message = "Add: " + title + " (" + to_string(stars) 
-    + "☆) " + "at level " + level_s + "? (Y/n)";
+    + "☆) " + "at level " + level_s + " to " + (junk_status ? "junk pile" : "song pool") + "? (Y/n)";
     
     bool decision;
     ask_yn(message, decision);
+
     if (decision){
-        Song new_song = {title,stars,level};
+        Song new_song = {title,stars,level,junk_status};
         don_chan.add_new_song(new_song);
         cout << "Added" << endl;
     } else {

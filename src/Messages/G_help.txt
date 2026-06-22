@@ -1,0 +1,20 @@
+Help Menu
+help [SPECIFIER]: get help.
+	Specifiers: levels, gngr 
+quit: saves and quits
+search [SPECIFIERS] [TERM]: searches for songs with a given term 
+         If no arguments are given, the entire song list will be printed
+         Search ^/^^/^^^... to research the last n'th searched term
+         Add * after a chain of ^ to rerun that historical search and make it the most recent search
+         Specifiers: Filter from stars or level. Allowed comparison operators are >,<,==,<=,>=,!
+         Example usage: search stars>4 level!<=C rose
+         Example usage: search ^^*
+         Example usage with escape character: search \stars!!
+save: saves the current database
+backup: backs up the current database (including unsaved changes)
+add: adds new song to database
+stats: displays your current progress
+undo [QUANTITY]: undoes a set amount of changes
+         If no quanity is given, one change will be undone
+redo [QUANTITY]: redoes a set amount of changes
+         If no quanity is given, one change will be redone

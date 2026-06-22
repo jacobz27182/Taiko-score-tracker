@@ -18,6 +18,7 @@ struct Song{
     string title; 
     int stars; 
     char level; 
+	bool junk;
 };
 
 struct Change{
@@ -47,7 +48,8 @@ class TaikoDatabase{
 		vector<string> search(stringstream& term);   
 		void save();
 		string backup();
-		void help();
+		void help(stringstream& term);
+		void show_levels();
 		void display_stats();
 
 		int undo(int amount);
@@ -69,6 +71,7 @@ class TaikoDatabase{
 		
 		set<Song,Song_Comp> database;
 		unordered_map<string, set<Song>::const_iterator> catalogue;
+		
 		// tally[stars][levels] = count of songs
 		array<array<int, NUMBER_OF_LEVELS>, 10> tally = {};
 		vector<Change> changelog;
