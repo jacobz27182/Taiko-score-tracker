@@ -5,7 +5,7 @@
 #include <map>
 #include <string>
 
-#define NUMBER_OF_LEVELS 6
+#define NUMBER_OF_LEVELS 7
 
 using namespace std;
 
@@ -64,7 +64,7 @@ class TaikoDatabase{
 		bool is_this_level_valid(char lv);
 
 		static constexpr char min_allowed_level = 'A';
-		static constexpr char max_allowed_level = 'F';
+		static constexpr char max_allowed_level = min_allowed_level+NUMBER_OF_LEVELS-1;
 
 	private:
 		string filename;

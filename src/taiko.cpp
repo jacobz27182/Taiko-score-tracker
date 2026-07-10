@@ -16,12 +16,13 @@
 TODO:
 - JUNK.
 Points of work:
-- Database Constructor * need stats to be done
+- Database Constructor * need stats to be done [DONE]
 - Save and backup [DONE]
-- Search feature
-    - Junk songs should be invisible unless searched for
+- Search feature [DONE]
+    - Junk songs should be invisible unless searched for [DONE]
     - Should be an option to add a song as a junk (song menu, add song, all need editing) [DONE]
-- Statistics should not track or display junk
+- Statistics should not track or display junk [DONE]
+- Update help with new search doc [DONE]
 */
 
 TaikoDatabase::TaikoDatabase(string file_name) : filename(file_name){
@@ -57,7 +58,7 @@ TaikoDatabase::TaikoDatabase(string file_name) : filename(file_name){
         }
 
         level = toupper(level);
-        if ( (level<min_allowed_level) || (level>max_allowed_level) ){
+        if (!is_this_level_valid(level)){
             cout << "Warning: Ignored reading line " << i << "as it was invalid" << endl;
             continue;
         }
@@ -77,7 +78,7 @@ TaikoDatabase::TaikoDatabase(string file_name) : filename(file_name){
             cout << "Warning: Ignored reading line " << i << "as it was invalid" << endl;
             continue;
         }
-        if (catalogue.find(title) != catalogue.end()){
+        if (does_it_exist(title)){
             cout << "Warning: Found (and removed) duplicate entry " << title <<". Info on this song may be innacurate" << endl;
             continue;
         }
@@ -87,8 +88,9 @@ TaikoDatabase::TaikoDatabase(string file_name) : filename(file_name){
         auto result = database.insert(song);
         catalogue[title] = result.first;
 
-
-        tally[stars-1][level-'A']++;
+        if (!song.junk){
+            tally[stars-1][level-'A']++;
+        }
     }
 
     data_file.close();
@@ -115,26 +117,43 @@ vector<string> TaikoDatabase::search(stringstream& term){
 
     string specifier;
     bool no_term = false;
-    while (1){ //read specifier by specifier
+    bool first_spec = true;
+
+    bool j_mask = false;
+    bool a_mask = false;
+
+    for (;1;first_spec=false){ //read specifier by specifier
         if (!(term >> specifier)){
             //in this situation, there is no title
             no_term = true;
             break;
         }
 
+        transform(specifier.begin(), specifier.end(), specifier.begin(), [](unsigned char c) {
+            return tolower(c);
+        });
+
         if (specifier[0] == '\\'){//escape character
             specifier.erase(0,1);
             break;
+        }
+
+        //heres what i think. If the syntac is fucked we just accept the term as a literal search term.
+        if (first_spec && (specifier.size() == 2)){
+            if (specifier == "-a"){
+                a_mask = true;
+                continue;
+            } else if (specifier == "-j"){
+                j_mask = true;
+                continue;
+            }
+            //else, continue logic like normal
         }
 
         if ((specifier == "stars")||(specifier=="level")){
             cout << "Note: treating \"" + specifier + " \" as a literal search term. To suppress this warning use \\" + specifier << endl;
             break;
         }
-        
-        transform(specifier.begin(), specifier.end(), specifier.begin(), [](unsigned char c) {
-            return tolower(c);
-        });
 
         size_t found_star = specifier.find("stars");
         if (found_star == 0){//read star specifier
@@ -196,7 +215,7 @@ vector<string> TaikoDatabase::search(stringstream& term){
                 //Read until we hit a level
                 char op_char = toupper(specifier[i]);
                 
-                if ((op_char >= 'A') && (op_char <= 'F')){//level
+                if (is_this_level_valid(op_char)){
                     level_num = op_char;
                     break;
                 }
@@ -250,6 +269,12 @@ vector<string> TaikoDatabase::search(stringstream& term){
             continue;
         }
 
+        //select:
+        //(!junk)^j + a
+        if (! ( ((!song.junk)^j_mask) || a_mask ) ){
+            continue;
+        }
+
         size_t pos = song.title.find(target);
         if (pos != string::npos){ // find
             results[pos].push_back(song.title);
@@ -262,7 +287,11 @@ vector<string> TaikoDatabase::search(stringstream& term){
             results_index.push_back(ttl);
 
             cout << cnt++ << ": " << catalogue[ttl]->level 
-            << ": (" << catalogue[ttl]->stars << "☆) " << catalogue[ttl]->title << endl;
+            << ": (" << catalogue[ttl]->stars << "☆) " << catalogue[ttl]->title;
+            if (catalogue[ttl]->junk){
+                cout << " [JUNK]";
+            }
+            cout << endl;
         } 
     }
 
@@ -318,22 +347,25 @@ string TaikoDatabase::backup(){
 }
 
 void TaikoDatabase::add_new_song(const Song& song){
-    if (does_it_exist(song.title)){
-        cout << "WHAT THE FUCK, WHY DOES THIS SONG ALREADY EXIST" << endl;
-        return;
-    }
-    if (!is_this_level_valid(song.level)){
-        cout << "WHAT THE FUCK, WHY DOES THIS SONG HAVE AN INVALID LEVEL" << endl;
-        return;
-    }
-    if ((song.stars < 1) || (song.stars > 10)){
-        cout << "WHAT THE FUCK, WHY DOES THIS SONG HAVE AN INVALID LEVEL" << endl;
-        return;
-    }
+    // if (does_it_exist(song.title)){
+    //     cout << "WHAT THE FUCK, WHY DOES THIS SONG ALREADY EXIST" << endl;
+    //     return;
+    // }
+    // if (!is_this_level_valid(song.level)){
+    //     cout << "WHAT THE FUCK, WHY DOES THIS SONG HAVE AN INVALID LEVEL" << endl;
+    //     return;
+    // }
+    // if ((song.stars < 1) || (song.stars > 10)){
+    //     cout << "WHAT THE FUCK, WHY DOES THIS SONG HAVE AN INVALID LEVEL" << endl;
+    //     return;
+    // }
 
     auto result = database.insert(song);
     catalogue[song.title] = result.first;
-    tally[song.stars-1][song.level-'A']++;
+    
+    if (!song.junk){
+        tally[song.stars-1][song.level-'A']++;
+    }
 
     if (track_changes){
         if (++time_in_changelog != (long int)changelog.size()){
@@ -345,13 +377,17 @@ void TaikoDatabase::add_new_song(const Song& song){
 }
 
 void TaikoDatabase::delete_song(const string& title){
-    if (!does_it_exist(title)){
-        cout << "WHAT THE FUCK. TRIED TO DELETE INVALID TITLE" << endl;
-        return;
-    }
+    // if (!does_it_exist(title)){
+    //     cout << "WHAT THE FUCK. TRIED TO DELETE INVALID TITLE" << endl;
+    //     return;
+    // }
 
     set<Song>::const_iterator song_to_delete = catalogue[title];
-    tally[song_to_delete->stars-1][song_to_delete->level-'A']--; 
+
+    if (!(song_to_delete->junk)){
+        tally[song_to_delete->stars-1][song_to_delete->level-'A']--;
+    } 
+
     if (track_changes){
         if (++time_in_changelog != (long int)changelog.size()){
             changelog.erase(changelog.begin() + time_in_changelog, changelog.end());    

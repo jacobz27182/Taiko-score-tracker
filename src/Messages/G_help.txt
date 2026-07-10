@@ -2,13 +2,18 @@ Help Menu
 help [SPECIFIER]: get help.
 	Specifiers: levels, gngr 
 quit: saves and quits
-search [SPECIFIERS] [TERM]: searches for songs with a given term 
+search [FLAG] [SPECIFIERS] [TERM]: searches for songs with a given term 
          If no arguments are given, the entire song list will be printed
+         Flags (max 1 in a search):
+            -a to include all songs
+            -j to search only songs in junk pile.
+            If no flag is given, junk songs are excluded from search result 
          Search ^/^^/^^^... to research the last n'th searched term
          Add * after a chain of ^ to rerun that historical search and make it the most recent search
-         Specifiers: Filter from stars or level. Allowed comparison operators are >,<,==,<=,>=,!
+         Specifiers: Filter from stars or level. Allowed comparison operators are >,<,==,= (equiv. to ==), <=,>=,!
          Example usage: search stars>4 level!<=C rose
          Example usage: search ^^*
+         Example usage: search -j level!!==c angel
          Example usage with escape character: search \stars!!
 save: saves the current database
 backup: backs up the current database (including unsaved changes)

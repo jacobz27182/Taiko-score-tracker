@@ -4,8 +4,8 @@
 #include "ui.h"
 
 int main(){
-    // const string filename = "database.tsv"; 
-    const string filename = "test.tsv"; 
+    const string filename = "database.tsv"; 
+    // const string filename = "test.tsv"; 
     
     cout << "loading database..." << endl;
     

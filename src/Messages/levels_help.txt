@@ -5,5 +5,13 @@ Level thresholds are defined as follows:
 	B: Cleared
 	C: GNGR >= 3
 	D: GNGR >= 5	(arcade pink score equivalent)
-	E: GNGR >= 10, bads <= 3, full soul gauge	(8th dan standard)
-	F: GNGR >= 22, bads <= 2, full soul gauge	(9th dan standard)
+	E: GNGR >= 10, bads <= 3, full soul gauge	(8th dan standard*) [2025]
+	F: GNGR >= 22, bads <= 2, full soul gauge	(9th dan standard) [2026]
+	G: GNGR >= 36, bads <= 2, full soul gauge	(10th dan standard**) [2026]
+
+Additionally, songs can be labelled as "Junk". These are songs that are not worth playing. 
+ie, duplicates, shitty memorisation sections, or both (IM LOOKING AT YOU ANGEL DREAM URA)
+
+ADDITIONAL NOTES:
+*While not an exact calculation based on 8th dan ok requirements, 10 is a good margin for a purple score
+**these criterion are an aggregate GNGR across all 3 10th dan songs
