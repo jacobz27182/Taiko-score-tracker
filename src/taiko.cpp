@@ -110,7 +110,7 @@ vector<string> TaikoDatabase::search(stringstream& term){
     */
     
     array<bool,10> star_mask;
-    array<bool,6> level_mask;
+    array<bool,NUMBER_OF_LEVELS> level_mask;
 
 	star_mask.fill(true);
 	level_mask.fill(true);
