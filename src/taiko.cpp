@@ -1,4 +1,3 @@
-#define ARE_WE_HERE_YET cout << "here" << endl 
 #include <fstream> 
 #include <sstream> 
 #include <iostream> 
@@ -14,15 +13,11 @@
 
 /*
 TODO:
-- JUNK.
-Points of work:
-- Database Constructor * need stats to be done [DONE]
-- Save and backup [DONE]
-- Search feature [DONE]
-    - Junk songs should be invisible unless searched for [DONE]
-    - Should be an option to add a song as a junk (song menu, add song, all need editing) [DONE]
-- Statistics should not track or display junk [DONE]
-- Update help with new search doc [DONE]
+1. Make for a 2d search mask array [DONE]
+2. Add || operator [DONE]
+3. Make mask vector functionality [DONE]
+4. Make aggregate mask filling logic [DONE]
+4. Make search results conform to new mask
 */
 
 TaikoDatabase::TaikoDatabase(string file_name) : filename(file_name){
@@ -108,16 +103,16 @@ vector<string> TaikoDatabase::search(stringstream& term){
     ==
     !=
     */
-    
-    array<bool,10> star_mask;
-    array<bool,NUMBER_OF_LEVELS> level_mask;
 
-	star_mask.fill(true);
-	level_mask.fill(true);
+    vector<array<array<bool,NUMBER_OF_LEVELS>,10> > masks;
+
+    array<array<bool,NUMBER_OF_LEVELS>,10> aggregate_mask; //well fill this later
+
+    bool new_product = true; //product as in SOP logic
 
     string specifier;
     bool no_term = false;
-    bool first_spec = true;
+    bool first_spec = true; //used to check if we have a -a or -j term
 
     bool j_mask = false;
     bool a_mask = false;
@@ -155,6 +150,11 @@ vector<string> TaikoDatabase::search(stringstream& term){
             break;
         }
 
+        if ((specifier == "|") || (specifier == "||")){ //or operator
+            new_product = true;
+            continue; //move to next specifier
+        }
+
         size_t found_star = specifier.find("stars");
         if (found_star == 0){//read star specifier
             bool valid = true;
@@ -166,7 +166,7 @@ vector<string> TaikoDatabase::search(stringstream& term){
                 if (state==SearchState::Operator){ //Read until we hit a digit
                     char op_char = specifier[i];
                     
-                    if ((48 <= op_char)&&(op_char<= 57)){//digit
+                    if (isdigit(op_char)){
                         star_num += op_char;
                         state = SearchState::Number;
                         i++;
@@ -180,28 +180,44 @@ vector<string> TaikoDatabase::search(stringstream& term){
                 if (state == SearchState::Number){//Read a star count
                     char num_char = specifier[i];
 
-                    if ((48 <= num_char)&&(num_char<= 57)){//digit
+                    if (isdigit(num_char)){
                         star_num += num_char;
                         i++;
                         continue;
                     }
 
                     cout << "Warning: Ignored specifier: \"" << specifier << "\" as it is invalid. (Use \\stars if your song name begins with \"stars\")" << endl;
-                    valid = false;
-                    break;
+                    // valid = false;
+                    continue;
                 }
             }    
             
             if (star_num.empty()){
                 valid = false;
-                cout << "Warning: Ignored specifier: \"" << specifier << "\" as it is invalid. (Use \\stars if your song name begins with \"stars\")" << endl;
-            }
+
+            } else if ((stoi(star_num)>10) || (stoi(star_num)==0)){
+                valid = false;
+            } 
+
             if (valid){
-                valid = apply_search_mask(star_mask, star_op, stoi(star_num)-1);
-                if (!valid){
-                    cout << "Warning: Ignored specifier: \"" << specifier << "\" as it is invalid. (Use \\stars if your song name begins with \"stars\")" << endl;   
+                valid = check_validity_of_operator(star_op);
+            }
+
+            if (!valid){
+                cout << "Warning: Ignored specifier: \"" << specifier << "\" as it is invalid. (Use \\stars if your song name begins with \"stars\")" << endl;   
+                continue;
+            }
+
+            //now if we reach here, it is valid
+            if (new_product){
+                new_product = false;
+                masks.resize(masks.size()+1);
+                for (int i=0; i<10; ++i){
+                    masks.back()[i].fill(true);
                 }
             }
+
+            apply_search_mask(masks.back(),MASK_MODE_STAR,star_op,stoi(star_num)-1);
             continue;   //read next specifier
         }
 
@@ -209,7 +225,7 @@ vector<string> TaikoDatabase::search(stringstream& term){
         if (found_level == 0){ //read level specifier
             bool valid = true;
             string level_op;
-            char level_num = '_';
+            char level_num = '_'; //by defauly its invalid
             unsigned int i=5;
             while (i<specifier.size()){ 
                 //Read until we hit a level
@@ -229,11 +245,24 @@ vector<string> TaikoDatabase::search(stringstream& term){
             }
 
             if (valid){
-                valid = apply_search_mask(level_mask, level_op, level_num-'A');
+                valid = check_validity_of_operator(level_op);
             }
+
             if (!valid){
                 cout << "Warning: Ignored specifier: \"" << specifier << "\" as it is invalid. (Use \\level if your song name begins with \"level\")" << endl;   
+                continue;
             }
+
+            //now if we reach here, it is valid
+            if (new_product){
+                new_product = false;
+                masks.resize(masks.size()+1);
+                for (int i=0; i<10; ++i){
+                    masks.back()[i].fill(true);
+                }
+            }
+
+            apply_search_mask(masks.back(),MASK_MODE_LEVEL,level_op,level_num-'A');
 
             continue;   //read next specifier
         }
@@ -249,10 +278,30 @@ vector<string> TaikoDatabase::search(stringstream& term){
         target = specifier + rest_of_term;
     }
 
-    //gather results
     transform(target.begin(), target.end(), target.begin(), [](unsigned char c) {
         return tolower(c);
     });
+
+    //aggregate masks
+    if (masks.size() == 0){
+        //no specifiers, all 1
+        for (int i=0; i<10; ++i){
+            aggregate_mask[i].fill(true);
+        }
+    } else {
+        //logical OR specifiers together
+        for (int i=0; i<10; ++i){
+            aggregate_mask[i].fill(false);
+        }
+    }
+
+    for (auto& mask : masks){
+        for (int i=0; i<10; ++i){
+            for (int j=0; j<NUMBER_OF_LEVELS; ++j){
+                aggregate_mask.at(i).at(j) |= mask.at(i).at(j);
+            }
+        }
+    }
 
     map<size_t,vector<string>> results;
 
@@ -260,12 +309,7 @@ vector<string> TaikoDatabase::search(stringstream& term){
     int cnt = 0;
 
     for (const Song& song : database){
-        // cout << song.title << endl;
-        if (!star_mask[song.stars-1]){
-            continue;
-        }
-    
-        if (!level_mask[song.level-'A']){
+        if (!aggregate_mask.at(song.stars-1).at(song.level-'A')){
             continue;
         }
 

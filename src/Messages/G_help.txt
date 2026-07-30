@@ -8,13 +8,17 @@ search [FLAG] [SPECIFIERS] [TERM]: searches for songs with a given term
             -a to include all songs
             -j to search only songs in junk pile.
             If no flag is given, junk songs are excluded from search result 
-         Search ^/^^/^^^... to research the last n'th searched term
+         Search ^/^^/^^^... to research the last n'th searched term (without updating history)
          Add * after a chain of ^ to rerun that historical search and make it the most recent search
          Specifiers: Filter from stars or level. Allowed comparison operators are >,<,==,= (equiv. to ==), <=,>=,!
+         Use | to create sum-of-product search filters
+
+         Example usage: stars=8 level>=d level<f | stars=9 level=e
          Example usage: search stars>4 level!<=C rose
          Example usage: search ^^*
          Example usage: search -j level!!==c angel
          Example usage with escape character: search \stars!!
+
 save: saves the current database
 backup: backs up the current database (including unsaved changes)
 add: adds new song to database

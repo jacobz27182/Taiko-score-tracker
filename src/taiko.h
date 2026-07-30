@@ -4,8 +4,7 @@
 #include <set> 
 #include <map>
 #include <string>
-
-#define NUMBER_OF_LEVELS 7
+#include "constants.h"
 
 using namespace std;
 
