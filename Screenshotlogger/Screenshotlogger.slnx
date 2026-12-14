@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="Screenshotlogger/Screenshotlogger.vcxproj" />
+  <Project Path="Screenshotlogger/Screenshotlogger.vcxproj" Id="64e2ce9d-0e87-4acc-b515-fd45a7b48939" />
 </Solution>

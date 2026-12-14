@@ -7,11 +7,13 @@
 
 int main()
 {   
+    SetProcessDPIAware();
+    
     constexpr int KEY_PRESS_S = 0x53;
     const std::string filename = "C:\\Users\\Elitebook\\OneDrive\\Desktop\\Code\\Cunt++\\Taiko-score-tracker\\Shared\\screenshot.bmp";
 
     #ifndef _WIN32
-        std:cerr << "Can only open on windows :(\n";
+        std::cerr << "Can only open on windows :(\n";
         return 1;
     #endif
 
@@ -80,7 +82,7 @@ int main()
 
                 // Write file headers and pixel data to disk
                 std::ofstream file(filename, std::ios::out | std::ios::binary);
-                if (!file) return false;
+                if (!file) return 1;
 
                 bmfHeader.bfOffBits = sizeof(BITMAPFILEHEADER) + sizeof(BITMAPINFOHEADER);
                 bmfHeader.bfSize = dwBmpSize + bmfHeader.bfOffBits;
